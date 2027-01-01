@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ardi Pratama — Video Editor & Visual Storyteller</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Space Grotesk (Display), Inter (Body), JetBrains Mono (Timecode/Metadata) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Space Grotesk"', 'sans-serif'],
+                        sans: ['"Inter"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        studio: {
+                            bg: '#0a0a0c',
+                            card: '#141418',
+                            elevated: '#1b1b21',
+                            border: '#26262e',
+                        },
+                        amber: {
+                            glow: '#f59e0b',
+                            dim: 'rgba(245, 158, 11, 0.14)',
+                        },
+                        rec: '#ef4444',
+                    },
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom CSS: Film Grain, REC Pulse, Marquee, Framing, Smooth Photo & Reveal -->
+    <style>
+        body {
+            background-color: #0a0a0c;
+            color: #f4f4f5;
+            overflow-x: hidden;
+        }
+
+        /* Subtle Film Grain Overlay */
+        .film-grain {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 60;
+            opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Animasi Pulsing REC Dot */
+        @keyframes recPulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 10px rgba(239, 68, 68, 0.8); }
+            50% { opacity: 0.35; box-shadow: 0 0 2px rgba(239, 68, 68, 0.2); }
+        }
+        .animate-rec {
+            animation: recPulse 1.6s ease-in-out infinite;
+        }
+
+        /* Animasi Smooth Float untuk Foto Profil di Hero */
+        @keyframes smoothFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        .animate-float-smooth {
+            animation: smoothFloat 4.8s ease-in-out infinite;
+            will-change: transform;
+        }
+
+        /* Animasi Ambient Glow Halus di Belakang Foto */
+        @keyframes softGlow {
+            0%, 100% { opacity: 0.45; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.06); }
+        }
+        .animate-soft-glow {
+            animation: softGlow 4.8s ease-in-out infinite;
+        }
+
+        /* Marquee Software & Skills */
+        @keyframes marqueeScroll {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+        }
+        .marquee-track {
+            display: flex;
+            width: max-content;
+            animation: marqueeScroll 26s linear infinite;
+        }
+        .marquee-container:hover .marquee-track {
+            animation-play-state: paused;
+        }
+
+        /* Scroll Reveal Animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(22px);
+            transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Framing Corners Viewfinder */
+        .vf-corner {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border-color: rgba(245, 158, 11, 0.75);
+            pointer-events: none;
+        }
+
+        /* Playhead animasi simulasi di Modal */
+        @keyframes playheadMove {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        .playhead-active {
+            animation: playheadMove 12s linear infinite;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-glow selection:text-black">
+
+    <!-- Subtle Film Grain Layer -->
+    <div class="film-grain" aria-hidden="true"></div>
+
+    <!-- 1. STICKY MINIMAL NAVBAR -->
+    <header class="sticky top-0 z-40 w-full backdrop-blur-md bg-studio-bg/85 border-b border-studio-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20">
+                <!-- Brand Logo with Pulsing REC Dot -->
+                <a href="#" class="flex items-center gap-3 group">
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-studio-card border border-studio-border group-hover:border-rec/50 transition-colors">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rec animate-rec"></span>
+                        <span class="font-mono text-xs font-semibold tracking-widest text-zinc-200">REC</span>
+                    </div>
+                    <span class="font-display font-bold text-lg tracking-tight hidden sm:inline">
+                        Ardi<span class="text-amber-glow">.</span>Cut
+                    </span>
+                </a>
+
+                <!-- Desktop Navigation -->
+                <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-400">
+                    <a href="#showreel" class="hover:text-white transition-colors">Showreel</a>
+                    <a href="#tentang" class="hover:text-white transition-colors">Tentang Saya</a>
+                    <a href="#karya" class="hover:text-white transition-colors">Karya</a>
+                    <a href="#layanan" class="hover:text-white transition-colors">Layanan</a>
+                    <a href="#kontak" class="hover:text-white transition-colors">Kontak</a>
+                </nav>
+
+                <!-- Right Actions -->
+                <div class="flex items-center gap-3">
+                    <a href="#kontak" class="inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-amber-glow text-black font-semibold text-xs sm:text-sm hover:bg-amber-400 transition-all shadow-lg shadow-amber-glow/15 active:scale-95">
+                        Booking Project
+                    </a>
+                    <!-- Mobile Menu Toggle -->
+                    <button id="mobileMenuBtn" aria-label="Buka Menu" class="md:hidden p-2 rounded-lg bg-studio-card border border-studio-border text-zinc-300">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Dropdown -->
+            <div id="mobileMenu" class="hidden md:hidden pb-4 pt-2 border-t border-studio-border">
+                <div class="flex flex-col space-y-1 text-sm text-zinc-300">
+                    <a href="#showreel" class="px-3 py-2.5 rounded-lg hover:bg-studio-card">Showreel</a>
+                    <a href="#tentang" class="px-3 py-2.5 rounded-lg hover:bg-studio-card">Tentang Saya</a>
+                    <a href="#karya" class="px-3 py-2.5 rounded-lg hover:bg-studio-card">Karya</a>
+                    <a href="#layanan" class="px-3 py-2.5 rounded-lg hover:bg-studio-card">Layanan</a>
+                    <a href="#kontak" class="px-3 py-2.5 rounded-lg hover:bg-studio-card">Kontak</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 2. HERO SECTION & SHOWREEL PREVIEW -->
+        <section id="showreel" class="relative pt-12 pb-16 sm:pt-20 sm:pb-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Ambient Background Glow -->
+            <div class="absolute top-10 left-1/2 -translate-x-1/2 w-[520px] h-[280px] bg-amber-glow/10 blur-[120px] rounded-full pointer-events-none"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                <!-- Left Copy + Smooth Animated Profile Photo -->
+                <div class="lg:col-span-6 reveal">
+                    <!-- Profile Badge & Animated Avatar -->
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="relative group animate-float-smooth shrink-0">
+                            <div class="absolute -inset-1 rounded-full bg-gradient-to-tr from-amber-glow via-orange-500 to-amber-300 blur-md animate-soft-glow pointer-events-none"></div>
+                            <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-amber-glow/80 bg-studio-card shadow-xl">
+                                <!-- GANTI NAMA FILE FOTO DI SINI -->
+                                <img
+                                    src="foto-profil.jpg"
+                                    alt="Foto Profil"
+                                    class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+                                    onerror="this.src='https://placehold.co/200x200/141418/f59e0b?text=FOTO'"
+                                >
+                            </div>
+                        </div>
+                        <div>
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-studio-card border border-studio-border text-xs font-mono text-amber-glow">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span>
+                                VIDEO EDITOR & COLORIST • ID
+                            </div>
+                            <p class="text-xs text-zinc-400 mt-1.5 font-mono">Tersedia untuk proyek baru</p>
+                        </div>
+                    </div>
+
+                    <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] mb-5">
+                        Memotong Ritme.<br>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-glow via-amber-300 to-orange-500">Menghidupkan Cerita.</span>
+                    </h1>
+
+                    <p class="text-zinc-400 text-base sm:text-lg leading-relaxed mb-8 max-w-xl">
+                        Saya membantu kreator, brand, dan UMKM mengubah rekaman mentah menjadi konten visual yang tajam, emosional, dan menahan perhatian penonton sejak detik pertama.
+                    </p>
+
+                    <!-- Quick CTA -->
+                    <div class="flex flex-wrap items-center gap-3 mb-10">
+                        <button id="heroShowreelBtn" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-white text-black font-semibold text-sm hover:bg-zinc-200 transition-all active:scale-95">
+                            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            Putar Showreel 2026
+                        </button>
+                        <a href="#tentang" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-studio-card border border-studio-border text-zinc-200 font-medium text-sm hover:border-amber-glow/60 transition-colors">
+                            Tentang Saya
+                        </a>
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="grid grid-cols-3 gap-4 pt-6 border-t border-studio-border">
+                        <div>
+                            <p class="font-display text-2xl sm:text-3xl font-bold text-white">120<span class="text-amber-glow">+</span></p>
+                            <p class="font-mono text-[11px] text-zinc-500 uppercase tracking-wider mt-1">Proyek Selesai</p>
+                        </div>
+                        <div>
+                            <p class="font-display text-2xl sm:text-3xl font-bold text-white">15M<span class="text-amber-glow">+</span></p>
+                            <p class="font-mono text-[11px] text-zinc-500 uppercase tracking-wider mt-1">Total Views</p>
+                        </div>
+                        <div>
+                            <p class="font-display text-2xl sm:text-3xl font-bold text-white">4<span class="text-amber-glow">th</span></p>
+                            <p class="font-mono text-[11px] text-zinc-500 uppercase tracking-wider mt-1">Pengalaman</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Cinematic Showreel Frame -->
+                <div class="lg:col-span-6 reveal">
+                    <div id="showreelCard" class="group relative aspect-video w-full rounded-2xl bg-studio-card border border-studio-border overflow-hidden cursor-pointer shadow-2xl shadow-black/60 hover:border-amber-glow/50 transition-all duration-300">
+                        <!-- Visual Gradient / Thumbnail -->
+                        <div class="absolute inset-0 bg-gradient-to-br from-[#1f160e] via-[#121216] to-[#0a0a0c]"></div>
+                        <img 
+                            src="https://placehold.co/960x540/141418/f59e0b?text=SHOWREEL+2026" 
+                            alt="Showreel Ardi Pratama 2026" 
+                            class="w-full h-full object-cover opacity-55 mix-blend-lighten group-hover:scale-105 transition-transform duration-700"
+                            onerror="this.style.display='none'"
+                        >
+
+                        <!-- Framing Corners (Viewfinder) -->
+                        <div class="vf-corner top-4 left-4 border-t-2 border-l-2 rounded-tl-sm"></div>
+                        <div class="vf-corner top-4 right-4 border-t-2 border-r-2 rounded-tr-sm"></div>
+                        <div class="vf-corner bottom-4 left-4 border-b-2 border-l-2 rounded-bl-sm"></div>
+                        <div class="vf-corner bottom-4 right-4 border-b-2 border-r-2 rounded-br-sm"></div>
+
+                        <!-- Top Metadata Bar -->
+                        <div class="absolute top-6 left-7 right-7 flex items-center justify-between font-mono text-[11px] text-zinc-300">
+                            <span class="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm px-2.5 py-1 rounded">
+                                <span class="w-2 h-2 rounded-full bg-rec animate-rec"></span>
+                                REC
+                            </span>
+                            <span class="bg-black/50 backdrop-blur-sm px-2.5 py-1 rounded text-amber-glow">
+                                4K • 60FPS • S-LOG3
+                            </span>
+                        </div>
+
+                        <!-- Center Play Button -->
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-amber-glow/90 text-black flex items-center justify-center shadow-2xl shadow-amber-glow/30 group-hover:scale-110 transition-transform duration-300">
+                                <svg class="w-7 h-7 sm:w-8 sm:h-8 fill-current ml-1" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Timecode Overlay -->
+                        <div class="absolute bottom-6 left-7 right-7 flex items-center justify-between font-mono text-xs">
+                            <span id="liveTimecode" class="bg-black/60 backdrop-blur-sm px-2.5 py-1 rounded text-zinc-200 tracking-wider">
+                                00:00:00:00
+                            </span>
+                            <span class="bg-black/60 backdrop-blur-sm px-2.5 py-1 rounded text-zinc-400">
+                                01:45
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2B. TENTANG SAYA SECTION -->
+        <section id="tentang" class="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-20">
+            <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center bg-studio-card border border-studio-border rounded-3xl p-6 sm:p-10">
+                <!-- Left Profile Portrait Frame -->
+                <div class="lg:col-span-5">
+                    <div class="group relative aspect-[4/5] max-w-sm mx-auto rounded-2xl overflow-hidden border border-studio-border bg-studio-bg shadow-2xl">
+                        <img
+                            src="foto-profil.jpg"
+                            alt="Foto Ardi Pratama"
+                            class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                            onerror="this.src='https://placehold.co/600x750/141418/f59e0b?text=FOTO+PROFIL'"
+                        >
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent"></div>
+                        <div class="absolute bottom-5 left-5 right-5 flex items-center justify-between font-mono text-xs">
+                            <span class="bg-black/60 backdrop-blur-sm px-3 py-1 rounded-full text-zinc-200">Indonesia</span>
+                            <span class="bg-amber-glow/20 border border-amber-glow/50 text-amber-glow px-3 py-1 rounded-full">Editor & Colorist</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Story & Highlights -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div>
+                        <span class="font-mono text-xs text-amber-glow uppercase tracking-widest">// Tentang Saya</span>
+                        <h2 class="font-display text-3xl sm:text-4xl font-bold mt-2">Di Balik Setiap Potongan Frame</h2>
+                    </div>
+
+                    <p class="text-zinc-300 text-base sm:text-lg leading-relaxed">
+                        Halo! Saya <strong class="text-white">Ardi Pratama</strong>, seorang video editor yang fokus pada storytelling visual, ritme editing yang rapi, dan nuansa warna yang membangun emosi. Saya percaya video yang bagus bukan hanya tentang transisi rumit, melainkan bagaimana setiap detik membuat penonton betah menonton hingga akhir.
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                        <div class="p-4 rounded-2xl bg-studio-bg border border-studio-border">
+                            <p class="font-mono text-[11px] text-amber-glow uppercase mb-1">Fokus Utama</p>
+                            <p class="text-sm text-zinc-200 font-medium">Reels/TikTok, YouTube & Iklan UMKM</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-studio-bg border border-studio-border">
+                            <p class="font-mono text-[11px] text-amber-glow uppercase mb-1">Gaya Kerja</p>
+                            <p class="text-sm text-zinc-200 font-medium">Cepat, Komunikatif & Tepat Deadline</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. SOFTWARE & SKILLS MARQUEE -->
+        <section class="py-6 border-y border-studio-border bg-studio-card/40 overflow-hidden marquee-container">
+            <div class="marquee-track flex items-center gap-8 sm:gap-12 font-mono text-xs sm:text-sm text-zinc-400 tracking-wider uppercase">
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> Adobe Premiere Pro</span>
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> DaVinci Resolve Studio</span>
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> After Effects</span>
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> CapCut Pro</span>
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> Color Grading</span>
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> Sound Design & SFX</span>
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> Kinetic Typography</span>
+                <!-- Duplicate for seamless loop -->
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> Adobe Premiere Pro</span>
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> DaVinci Resolve Studio</span>
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> After Effects</span>
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> CapCut Pro</span>
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> Color Grading</span>
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> Sound Design & SFX</span>
+                <span class="flex items-center gap-3"><span class="w-1.5 h-1.5 rounded-full bg-amber-glow"></span> Kinetic Typography</span>
+            </div>
+        </section>
+
+        <!-- 3. INTERACTIVE FILTERABLE PORTFOLIO GRID -->
+        <section id="karya" class="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-20">
+            <div class="reveal flex flex-col lg:flex-row lg:items-end justify-between mb-10 gap-6">
+                <div>
+                    <span class="font-mono text-xs text-amber-glow uppercase tracking-widest">// Portofolio Terpilih</span>
+                    <h2 class="font-display text-3xl sm:text-4xl font-bold mt-2">Karya & Studi Kasus</h2>
+                </div>
+
+                <!-- Filter Tabs -->
+                <div class="flex flex-wrap items-center gap-2" role="tablist">
+                    <button data-filter="semua" class="filter-btn active px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all bg-amber-glow text-black">Semua</button>
+                    <button data-filter="short-form" class="filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all bg-studio-card border border-studio-border text-zinc-400 hover:text-white">Short-Form / Reels</button>
+                    <button data-filter="youtube" class="filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all bg-studio-card border border-studio-border text-zinc-400 hover:text-white">YouTube & Vlog</button>
+                    <button data-filter="komersial" class="filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all bg-studio-card border border-studio-border text-zinc-400 hover:text-white">Komersial</button>
+                    <button data-filter="color-grading" class="filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all bg-studio-card border border-studio-border text-zinc-400 hover:text-white">Color Grading</button>
+                </div>
+            </div>
+
+            <!-- Video Cards Grid -->
+            <div id="portfolioGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Dirender oleh JavaScript -->
+            </div>
+        </section>
+
+        <!-- 4. EDITING WORKFLOW / NLE TIMELINE SECTION -->
+        <section class="py-16 sm:py-24 bg-studio-card/30 border-y border-studio-border">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="reveal mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div>
+                        <span class="font-mono text-xs text-amber-glow uppercase tracking-widest">// Alur Kerja Editing</span>
+                        <h2 class="font-display text-3xl sm:text-4xl font-bold mt-2">Timeline Produksi</h2>
+                    </div>
+                    <div class="font-mono text-xs text-zinc-500 bg-studio-card border border-studio-border px-3 py-1.5 rounded-lg inline-flex items-center gap-2 self-start sm:self-auto">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        SEQUENCE_FINAL_V3.PRPROJ
+                    </div>
+                </div>
+
+                <!-- Sleek NLE Timeline Track -->
+                <div class="reveal bg-studio-card border border-studio-border rounded-2xl p-4 sm:p-6 overflow-x-auto">
+                    <!-- Ruler -->
+                    <div class="min-w-[780px] flex justify-between font-mono text-[10px] text-zinc-600 pb-3 mb-4 border-b border-studio-border">
+                        <span>00:00</span>
+                        <span>00:15</span>
+                        <span>00:30</span>
+                        <span>00:45</span>
+                        <span>01:00</span>
+                        <span>01:15</span>
+                        <span>01:30</span>
+                    </div>
+
+                    <!-- Tracks Grid -->
+                    <div class="min-w-[780px] space-y-3">
+                        <!-- Track V1 -->
+                        <div class="grid grid-cols-12 gap-2 items-center">
+                            <div class="col-span-1 font-mono text-xs text-zinc-500">V1</div>
+                            <div class="col-span-11 grid grid-cols-5 gap-2">
+                                <div class="p-3.5 rounded-xl bg-amber-glow/15 border border-amber-glow/40 hover:bg-amber-glow/25 transition-colors">
+                                    <span class="font-mono text-[10px] text-amber-glow block mb-1">01 // IN</span>
+                                    <h3 class="font-display font-semibold text-sm text-white">Brief & Konsep</h3>
+                                    <p class="text-[11px] text-zinc-400 mt-1">Pahami tujuan, hook & referensi gaya.</p>
+                                </div>
+                                <div class="p-3.5 rounded-xl bg-studio-elevated border border-studio-border hover:border-zinc-500 transition-colors">
+                                    <span class="font-mono text-[10px] text-zinc-400 block mb-1">02 // CUT</span>
+                                    <h3 class="font-display font-semibold text-sm text-white">Rough Cut</h3>
+                                    <p class="text-[11px] text-zinc-400 mt-1">Seleksi footage & susun pacing cerita.</p>
+                                </div>
+                                <div class="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/30 hover:bg-blue-500/20 transition-colors">
+                                    <span class="font-mono text-[10px] text-blue-400 block mb-1">03 // VFX</span>
+                                    <h3 class="font-display font-semibold text-sm text-white">Motion & VFX</h3>
+                                    <p class="text-[11px] text-zinc-400 mt-1">Subtitle dinamis, teks & transisi halus.</p>
+                                </div>
+                                <div class="p-3.5 rounded-xl bg-orange-500/10 border border-orange-500/30 hover:bg-orange-500/20 transition-colors">
+                                    <span class="font-mono text-[10px] text-orange-400 block mb-1">04 // GRADE</span>
+                                    <h3 class="font-display font-semibold text-sm text-white">Color & Sound</h3>
+                                    <p class="text-[11px] text-zinc-400 mt-1">Color grading, SFX & audio mastering.</p>
+                                </div>
+                                <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition-colors">
+                                    <span class="font-mono text-[10px] text-emerald-400 block mb-1">05 // OUT</span>
+                                    <h3 class="font-display font-semibold text-sm text-white">Final Delivery</h3>
+                                    <p class="text-[11px] text-zinc-400 mt-1">Render 4K/HD siap upload semua platform.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Track A1 (Audio Wave Decorative) -->
+                        <div class="grid grid-cols-12 gap-2 items-center pt-1">
+                            <div class="col-span-1 font-mono text-xs text-zinc-500">A1</div>
+                            <div class="col-span-11 h-8 rounded-lg bg-emerald-950/40 border border-emerald-900/50 flex items-center px-3 gap-1 overflow-hidden">
+                                <span class="font-mono text-[10px] text-emerald-400 mr-2 shrink-0">SFX_WHOOSH + BGM_CINEMATIC.WAV</span>
+                                <div class="flex-1 flex items-center gap-0.5 h-4 opacity-50">
+                                    <span class="w-1 h-2 bg-emerald-400 rounded-full"></span>
+                                    <span class="w-1 h-4 bg-emerald-400 rounded-full"></span>
+                                    <span class="w-1 h-3 bg-emerald-400 rounded-full"></span>
+                                    <span class="w-1 h-1.5 bg-emerald-400 rounded-full"></span>
+                                    <span class="w-1 h-4 bg-emerald-400 rounded-full"></span>
+                                    <span class="w-1 h-2.5 bg-emerald-400 rounded-full"></span>
+                                    <span class="w-1 h-3.5 bg-emerald-400 rounded-full"></span>
+                                    <span class="w-1 h-2 bg-emerald-400 rounded-full"></span>
+                                    <span class="w-1 h-4 bg-emerald-400 rounded-full"></span>
+                                    <span class="w-1 h-3 bg-emerald-400 rounded-full"></span>
+                                    <span class="w-1 h-1 bg-emerald-400 rounded-full"></span>
+                                    <span class="w-1 h-3 bg-emerald-400 rounded-full"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. SERVICES / PAKET JASA -->
+        <section id="layanan" class="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-20">
+            <div class="reveal text-center max-w-2xl mx-auto mb-12">
+                <span class="font-mono text-xs text-amber-glow uppercase tracking-widest">// Paket Jasa</span>
+                <h2 class="font-display text-3xl sm:text-4xl font-bold mt-2 mb-3">Siap Naik Kelas Secara Visual?</h2>
+                <p class="text-zinc-400 text-sm sm:text-base">Pilih layanan editing yang paling sesuai dengan kebutuhan konten dan ritme publikasi Anda.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Paket 1 -->
+                <div class="reveal bg-studio-card border border-studio-border rounded-2xl p-6 sm:p-8 flex flex-col justify-between hover:border-amber-glow/50 transition-colors">
+                    <div>
+                        <span class="font-mono text-xs text-amber-glow bg-amber-dim px-2.5 py-1 rounded">01 / SHORT-FORM</span>
+                        <h3 class="font-display text-2xl font-bold mt-4 mb-2">Reels / TikTok / Shorts</h3>
+                        <p class="text-sm text-zinc-400 mb-6">Cocok untuk kreator & brand yang ingin meningkatkan retensi penonton dengan tempo cepat.</p>
+                        <ul class="space-y-3 text-sm text-zinc-300 mb-8">
+                            <li class="flex items-center gap-2.5"><span class="text-amber-glow">✓</span> Hook visual & audio 3 detik awal</li>
+                            <li class="flex items-center gap-2.5"><span class="text-amber-glow">✓</span> Subtitle dinamis & motion teks</li>
+                            <li class="flex items-center gap-2.5"><span class="text-amber-glow">✓</span> Sound effect (SFX) & BGM pas</li>
+                            <li class="flex items-center gap-2.5"><span class="text-amber-glow">✓</span> Estimasi 1–2 hari kerja</li>
+                        </ul>
+                    </div>
+                    <a href="#kontak" class="w-full py-3 rounded-full bg-studio-elevated border border-studio-border text-center text-sm font-medium hover:bg-amber-glow hover:text-black hover:border-amber-glow transition-all">
+                        Tanya Harga
+                    </a>
+                </div>
+
+                <!-- Paket 2 (Featured) -->
+                <div class="reveal relative bg-gradient-to-b from-studio-elevated to-studio-card border border-amber-glow/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-xl shadow-amber-glow/5">
+                    <span class="absolute -top-3 right-6 bg-amber-glow text-black font-mono text-[10px] font-bold px-3 py-1 rounded-full uppercase">Populer</span>
+                    <div>
+                        <span class="font-mono text-xs text-amber-glow bg-amber-dim px-2.5 py-1 rounded">02 / LONG-FORM</span>
+                        <h3 class="font-display text-2xl font-bold mt-4 mb-2">Video YouTube</h3>
+                        <p class="text-sm text-zinc-400 mb-6">Editing komprehensif untuk vlog, podcast, edukasi, maupun dokumenter mini.</p>
+                        <ul class="space-y-3 text-sm text-zinc-300 mb-8">
+                            <li class="flex items-center gap-2.5"><span class="text-amber-glow">✓</span> Storytelling & pacing terjaga</li>
+                            <li class="flex items-center gap-2.5"><span class="text-amber-glow">✓</span> B-roll, grafik, & lower thirds</li>
+                            <li class="flex items-center gap-2.5"><span class="text-amber-glow">✓</span> Audio leveling & noise reduction</li>
+                            <li class="flex items-center gap-2.5"><span class="text-amber-glow">✓</span> 2x kesempatan revisi</li>
+                        </ul>
+                    </div>
+                    <a href="#kontak" class="w-full py-3 rounded-full bg-amber-glow text-black text-center text-sm font-semibold hover:bg-amber-400 transition-all">
+                        Booking Paket Ini
+                    </a>
+                </div>
+
+                <!-- Paket 3 -->
+                <div class="reveal bg-studio-card border border-studio-border rounded-2xl p-6 sm:p-8 flex flex-col justify-between hover:border-amber-glow/50 transition-colors">
+                    <div>
+                        <span class="font-mono text-xs text-amber-glow bg-amber-dim px-2.5 py-1 rounded">03 / COMMERCIAL</span>
+                        <h3 class="font-display text-2xl font-bold mt-4 mb-2">Video Promosi UMKM</h3>
+                        <p class="text-sm text-zinc-400 mb-6">Video iklan produk, profil usaha, atau highlight event dengan sentuhan sinematik.</p>
+                        <ul class="space-y-3 text-sm text-zinc-300 mb-8">
+                            <li class="flex items-center gap-2.5"><span class="text-amber-glow">✓</span> Cinematic color grading</li>
+                            <li class="flex items-center gap-2.5"><span class="text-amber-glow">✓</span> Penekanan CTA & keunggulan produk</li>
+                            <li class="flex items-center gap-2.5"><span class="text-amber-glow">✓</span> Rasio 16:9 & 9:16 (bonus resize)</li>
+                            <li class="flex items-center gap-2.5"><span class="text-amber-glow">✓</span> Siap untuk Meta / TikTok Ads</li>
+                        </ul>
+                    </div>
+                    <a href="#kontak" class="w-full py-3 rounded-full bg-studio-elevated border border-studio-border text-center text-sm font-medium hover:bg-amber-glow hover:text-black hover:border-amber-glow transition-all">
+                        Tanya Harga
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. INTERACTIVE CONTACT & BOOKING -->
+        <section id="kontak" class="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-20">
+            <div class="reveal bg-studio-card border border-studio-border rounded-3xl p-6 sm:p-10 lg:p-12">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+                    <!-- Left Info -->
+                    <div class="lg:col-span-5 flex flex-col justify-between">
+                        <div>
+                            <span class="font-mono text-xs text-amber-glow uppercase tracking-widest">// Kontak & Booking</span>
+                            <h2 class="font-display text-3xl sm:text-4xl font-bold mt-2 mb-4">Mari Diskusikan Proyek Berikutnya.</h2>
+                            <p class="text-zinc-400 text-sm sm:text-base leading-relaxed mb-8">
+                                Slot editing bulan ini terbuka untuk proyek satuan maupun retainer bulanan. Kirim brief singkat atau salin email di bawah.
+                            </p>
+
+                            <!-- Copy Email Box -->
+                            <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-studio-bg border border-studio-border mb-6">
+                                <span id="emailText" class="font-mono text-xs sm:text-sm text-zinc-200 truncate">booking@ardicut.id</span>
+                                <button id="copyEmailBtn" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-glow text-black font-semibold text-xs hover:bg-amber-400 transition-colors active:scale-95">
+                                    Salin Email
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Social Links -->
+                        <div>
+                            <p class="font-mono text-[11px] uppercase tracking-wider text-zinc-500 mb-3">Media Sosial</p>
+                            <div class="flex flex-wrap gap-2.5">
+                                <a href="#" class="px-4 py-2 rounded-full bg-studio-bg border border-studio-border text-xs font-medium text-zinc-300 hover:border-amber-glow hover:text-amber-glow transition-colors">Instagram ↗</a>
+                                <a href="#" class="px-4 py-2 rounded-full bg-studio-bg border border-studio-border text-xs font-medium text-zinc-300 hover:border-amber-glow hover:text-amber-glow transition-colors">TikTok ↗</a>
+                                <a href="#" class="px-4 py-2 rounded-full bg-studio-bg border border-studio-border text-xs font-medium text-zinc-300 hover:border-amber-glow hover:text-amber-glow transition-colors">YouTube ↗</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Form -->
+                    <div class="lg:col-span-7">
+                        <form id="bookingForm" class="bg-studio-bg border border-studio-border rounded-2xl p-6 sm:p-8 space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="nama" class="block font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Nama / Brand</label>
+                                    <input type="text" id="nama" required placeholder="Contoh: Kopi Senja" class="w-full px-4 py-3 rounded-xl bg-studio-card border border-studio-border text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-amber-glow transition-colors">
+                                </div>
+                                <div>
+                                    <label for="jenisVideo" class="block font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Jenis Video</label>
+                                    <select id="jenisVideo" class="w-full px-4 py-3 rounded-xl bg-studio-card border border-studio-border text-sm text-white focus:outline-none focus:border-amber-glow transition-colors">
+                                        <option value="Short-Form (Reels/TikTok)">Short-Form (Reels / TikTok)</option>
+                                        <option value="Video YouTube / Podcast">Video YouTube / Podcast</option>
+                                        <option value="Video Promosi / Iklan UMKM">Video Promosi / Iklan UMKM</option>
+                                        <option value="Color Grading Only">Color Grading Only</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="pesan" class="block font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Link Referensi / Detail Proyek</label>
+                                <textarea id="pesan" rows="4" required placeholder="Ceritakan durasi footage, deadline, atau tempel link referensi video yang kamu suka..." class="w-full px-4 py-3 rounded-xl bg-studio-card border border-studio-border text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-amber-glow transition-colors resize-none"></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-3.5 rounded-full bg-amber-glow text-black font-semibold text-sm hover:bg-amber-400 transition-all shadow-lg shadow-amber-glow/15 active:scale-[0.99]">
+                                Kirim Brief Proyek
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-studio-border py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs text-zinc-500">
+            <p>© <span id="year"></span> Ardi.Cut Studio — Crafted for Storytelling.</p>
+            <a href="#" class="hover:text-amber-glow transition-colors">BACK TO TOP ↑</a>
+        </div>
+    </footer>
+
+    <!-- VIDEO CASE STUDY / SHOWREEL MODAL -->
+    <div id="videoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm" role="dialog" aria-modal="true">
+        <div id="modalBox" class="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-studio-card border border-studio-border rounded-2xl shadow-2xl transform scale-95 opacity-0 transition-all duration-300">
+            <!-- Header Modal -->
+            <div class="flex items-center justify-between px-6 py-4 border-b border-studio-border">
+                <div class="flex items-center gap-2 font-mono text-xs text-zinc-400">
+                    <span class="w-2 h-2 rounded-full bg-rec animate-rec"></span>
+                    <span id="modalMeta">PREVIEW_PLAYER.MP4</span>
+                </div>
+                <button id="closeModalBtn" aria-label="Tutup" class="p-1.5 rounded-lg bg-studio-elevated hover:bg-amber-glow hover:text-black transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Simulated Video Player -->
+            <div class="relative aspect-video bg-black flex items-center justify-center overflow-hidden">
+                <img id="modalThumb" src="" alt="Video Preview" class="w-full h-full object-cover opacity-60">
+                <div class="absolute inset-0 flex flex-col items-center justify-center bg-black/30">
+                    <div class="w-16 h-16 rounded-full bg-amber-glow/90 text-black flex items-center justify-center mb-3 shadow-lg">
+                        <svg class="w-7 h-7 fill-current ml-1" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    </div>
+                    <span class="font-mono text-xs text-zinc-300 bg-black/60 px-3 py-1 rounded-full">Simulasi Preview Player</span>
+                </div>
+                <!-- Progress Bar Simulasi -->
+                <div class="absolute bottom-0 left-0 right-0 h-1 bg-zinc-800">
+                    <div id="modalPlayhead" class="h-full bg-amber-glow w-0"></div>
+                </div>
+            </div>
+
+            <!-- Case Study Details -->
+            <div class="p-6 sm:p-8 space-y-5">
+                <div>
+                    <span id="modalCategory" class="font-mono text-xs text-amber-glow uppercase tracking-wider">Kategori</span>
+                    <h3 id="modalTitle" class="font-display text-2xl sm:text-3xl font-bold mt-1">Judul Proyek</h3>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                    <div class="p-4 rounded-xl bg-studio-bg border border-studio-border">
+                        <p class="font-mono text-[11px] text-zinc-500 uppercase mb-1">Peran</p>
+                        <p id="modalRole" class="text-zinc-200 font-medium">-</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-studio-bg border border-studio-border">
+                        <p class="font-mono text-[11px] text-zinc-500 uppercase mb-1">Tools</p>
+                        <p id="modalTools" class="text-zinc-200 font-medium">-</p>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-studio-bg border border-studio-border">
+                    <p class="font-mono text-[11px] text-amber-glow uppercase mb-1">Tantangan & Pendekatan Editing</p>
+                    <p id="modalDesc" class="text-sm text-zinc-300 leading-relaxed">-</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+        <div class="flex items-center gap-2.5 px-5 py-3 rounded-full bg-studio-elevated border border-amber-glow/50 text-white text-xs sm:text-sm font-medium shadow-2xl">
+            <span class="w-2 h-2 rounded-full bg-amber-glow"></span>
+            <span id="toastMsg">Berhasil!</span>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        // 1. Data Portofolio (Mudah diubah)
+        const projects = [
+            {
+                id: 1,
+                category: 'short-form',
+                categoryLabel: 'Short-Form / Reels',
+                title: 'Kampanye Reels Kopi Lokal "Senja"',
+                duration: '00:45',
+                tools: ['Premiere Pro', 'After Effects'],
+                role: 'Video Editor & Sound Designer',
+                thumb: 'https://placehold.co/640x360/1a1410/f59e0b?text=REELS+KOPI+SENJA',
+                desc: 'Mengubah footage vertikal mentah menjadi seri 5 video Reels ber-pacing cepat dengan hook audio ASMR seduh kopi di 2 detik pertama. Retensi rata-rata naik hingga 72%.'
+            },
+            {
+                id: 2,
+                category: 'youtube',
+                categoryLabel: 'YouTube & Vlog',
+                title: 'Dokumenter Mini: Jejak Pengrajin Solo',
+                duration: '14:20',
+                tools: ['Premiere Pro', 'DaVinci Resolve'],
+                role: 'Lead Editor & Colorist',
+                thumb: 'https://placehold.co/640x360/121820/f59e0b?text=DOKUMENTER+SOLO',
+                desc: 'Menyusun alur cerita dari 4 jam hasil wawancara menjadi dokumenter 14 menit yang emosional lengkap dengan B-roll sinematik dan color grading bernuansa hangat.'
+            },
+            {
+                id: 3,
+                category: 'komersial',
+                categoryLabel: 'Komersial',
+                title: 'Iklan Peluncuran Sepatu Lari "Veloce"',
+                duration: '01:00',
+                tools: ['After Effects', 'Premiere Pro'],
+                role: 'Motion & Commercial Editor',
+                thumb: 'https://placehold.co/640x360/1f1111/ef4444?text=AD+VELOCE+RUN',
+                desc: 'Iklan peluncuran produk bertempo tinggi dengan teknik speed-ramping, kinetic typography, dan layer SFX dinamis untuk kebutuhan Meta Ads.'
+            },
+            {
+                id: 4,
+                category: 'color-grading',
+                categoryLabel: 'Color Grading',
+                title: 'Look Development: Night Street B-Roll',
+                duration: '01:12',
+                tools: ['DaVinci Resolve'],
+                role: 'Colorist',
+                thumb: 'https://placehold.co/640x360/0f191a/f59e0b?text=COLOR+GRADE+REEL',
+                desc: 'Mengolah footage Sony S-Log3 dengan pendekatan teal & amber untuk menonjolkan kontras lampu neon malam hari tanpa mengorbankan warna kulit.'
+            },
+            {
+                id: 5,
+                category: 'short-form',
+                categoryLabel: 'Short-Form / Reels',
+                title: 'Highlight TikTok Event Musik Indie',
+                duration: '00:38',
+                tools: ['CapCut Pro', 'Premiere Pro'],
+                role: 'Same-Day Editor',
+                thumb: 'https://placehold.co/640x360/18121f/f59e0b?text=EVENT+HIGHLIGHT',
+                desc: 'Editing cepat di lokasi acara agar video recap bisa langsung tayang kurang dari 6 jam setelah konser selesai.'
+            },
+            {
+                id: 6,
+                category: 'youtube',
+                categoryLabel: 'YouTube & Vlog',
+                title: 'Podcast Bisnis Episode #24',
+                duration: '32:10',
+                tools: ['Premiere Pro'],
+                role: 'Multi-cam Editor',
+                thumb: 'https://placehold.co/640x360/16161a/f59e0b?text=PODCAST+EP+24',
+                desc: 'Sinkronisasi 3 sudut kamera, pembersihan noise audio, serta pembuatan 4 potongan klip pendek untuk distribusi YouTube Shorts.'
+            }
+        ];
+
+        // 2. Render Grid Karya & Filter
+        const grid = document.getElementById('portfolioGrid');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+
+        function renderCards(filter = 'semua') {
+            grid.innerHTML = '';
+            const items = filter === 'semua' ? projects : projects.filter(p => p.category === filter);
+
+            items.forEach(p => {
+                const card = document.createElement('article');
+                card.className = 'group bg-studio-card border border-studio-border rounded-2xl overflow-hidden cursor-pointer hover:border-amber-glow/60 transition-all duration-300 hover:-translate-y-1 flex flex-col';
+                card.innerHTML = `
+                    <div class="relative aspect-video bg-black overflow-hidden">
+                        <img src="${p.thumb}" alt="${p.title}" class="w-full h-full object-cover opacity-80 group-hover:scale-105 group-hover:opacity-100 transition-all duration-500">
+                        <div class="absolute inset-0 bg-black/25 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div class="w-12 h-12 rounded-full bg-amber-glow text-black flex items-center justify-center shadow-lg">
+                                <svg class="w-5 h-5 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2.5 right-2.5 font-mono text-[10px] bg-black/75 text-zinc-200 px-2 py-0.5 rounded">${p.duration}</span>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <span class="font-mono text-[10px] text-amber-glow uppercase tracking-wider">${p.categoryLabel}</span>
+                            <h3 class="font-display font-bold text-lg text-white mt-1 mb-3 group-hover:text-amber-glow transition-colors">${p.title}</h3>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${p.tools.map(t => `<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-studio-bg border border-studio-border text-zinc-400">${t}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+                card.addEventListener('click', () => openModal({
+                    title: p.title,
+                    category: p.categoryLabel,
+                    role: p.role,
+                    tools: p.tools.join(', '),
+                    desc: p.desc,
+                    thumb: p.thumb,
+                    meta: `CASE_STUDY_${p.id}.MP4`
+                }));
+                grid.appendChild(card);
+            });
+        }
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => {
+                    b.classList.remove('active', 'bg-amber-glow', 'text-black');
+                    b.classList.add('bg-studio-card', 'border', 'border-studio-border', 'text-zinc-400');
+                });
+                btn.classList.add('active', 'bg-amber-glow', 'text-black');
+                btn.classList.remove('bg-studio-card', 'border', 'border-studio-border', 'text-zinc-400');
+                renderCards(btn.dataset.filter);
+            });
+        });
+
+        renderCards();
+
+        // 3. Modal Video / Showreel
+        const modal = document.getElementById('videoModal');
+        const modalBox = document.getElementById('modalBox');
+        const modalPlayhead = document.getElementById('modalPlayhead');
+
+        function openModal(data) {
+            document.getElementById('modalMeta').textContent = data.meta;
+            document.getElementById('modalCategory').textContent = data.category;
+            document.getElementById('modalTitle').textContent = data.title;
+            document.getElementById('modalRole').textContent = data.role;
+            document.getElementById('modalTools').textContent = data.tools;
+            document.getElementById('modalDesc').textContent = data.desc;
+            document.getElementById('modalThumb').src = data.thumb;
+
+            modalPlayhead.classList.remove('playhead-active');
+            void modalPlayhead.offsetWidth;
+            modalPlayhead.classList.add('playhead-active');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            requestAnimationFrame(() => {
+                modalBox.classList.remove('scale-95', 'opacity-0');
+                modalBox.classList.add('scale-100', 'opacity-100');
+            });
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modalBox.classList.add('scale-95', 'opacity-0');
+            modalBox.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.style.overflow = '';
+            }, 250);
+        }
+
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
+
+        const showreelData = {
+            title: 'Showreel Video Editing 2026',
+            category: 'SHOWREEL RESMI',
+            role: 'Editor, Motion & Colorist',
+            tools: 'Premiere Pro, DaVinci Resolve, After Effects',
+            desc: 'Kompilasi potongan karya terbaik selama 2024–2026 mulai dari konten short-form ber-pacing cepat, dokumenter mini, hingga iklan produk sinematik.',
+            thumb: 'https://placehold.co/960x540/141418/f59e0b?text=SHOWREEL+2026',
+            meta: 'ARDICUT_SHOWREEL_2026_4K.MP4'
+        };
+        document.getElementById('showreelCard').addEventListener('click', () => openModal(showreelData));
+        document.getElementById('heroShowreelBtn').addEventListener('click', () => openModal(showreelData));
+
+        // 4. Live Decorative Timecode Counter
+        let frame = 0;
+        const tcEl = document.getElementById('liveTimecode');
+        setInterval(() => {
+            frame = (frame + 1) % (24 * 105);
+            const f = String(frame % 24).padStart(2, '0');
+            const s = String(Math.floor(frame / 24) % 60).padStart(2, '0');
+            const m = String(Math.floor(frame / (24 * 60)) % 60).padStart(2, '0');
+            tcEl.textContent = `00:${m}:${s}:${f}`;
+        }, 1000 / 24);
+
+        // 5. Mobile Menu
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.add('hidden')));
+
+        // 6. Toast Helper
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toastMsg');
+        let toastTimer;
+        function showToast(msg) {
+            toastMsg.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 3000);
+        }
+
+        // 7. Copy Email
+        document.getElementById('copyEmailBtn').addEventListener('click', () => {
+            const email = document.getElementById('emailText').textContent.trim();
+            const inp = document.createElement('input');
+            inp.value = email;
+            document.body.appendChild(inp);
+            inp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Email berhasil disalin ke clipboard!');
+            } catch {
+                showToast('Gagal menyalin, silakan salin manual.');
+            }
+            document.body.removeChild(inp);
+        });
+
+        // 8. Booking Form
+        document.getElementById('bookingForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const nama = document.getElementById('nama').value.trim();
+            showToast(`Terima kasih ${nama}! Brief kamu sudah terkirim.`);
+            e.target.reset();
+        });
+
+        // 9. Scroll Reveal
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('active');
+            });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>
